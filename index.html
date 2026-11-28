@@ -44,8 +44,9 @@
         <p style="color:var(--muted);font-size:13px;margin-top:4px;">不会 SolidWorks/Fusion360？拖滑块输入真实尺寸，1 秒生成可直接拖进 Bambu Studio / OrcaSlicer 切片的 .STL！</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <input id="keyInput" type="text" placeholder="Pro Key (SSTL-...)" style="width:175px;" />
-        <button class="btn btn-outline" style="width:auto;margin:0;padding:8px 12px;" onclick="saveKey()">保存 Key</button>
+        <button class="btn btn-outline" style="width:auto;margin:0;padding:8px 12px;" id="langBtn" onclick="toggleLang()">EN / 中文</button>
+        <input id="keyInput" type="text" placeholder="Pro Key (SSTL-...)" style="width:165px;" />
+        <button class="btn btn-outline" style="width:auto;margin:0;padding:8px 12px;" id="saveKeyBtn" onclick="saveKey()">保存 Key</button>
       </div>
     </header>
 
@@ -315,7 +316,48 @@
 
     function closeModal() { document.getElementById('payModal').style.display = 'none'; if (pollTimer) clearInterval(pollTimer); }
 
+    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    const I18N_STL = {
+      en: {
+        h1: 'SnapSTL Parametric 3D STL Generator <span class="tag">100% Watertight 2-Manifold · No Supports</span>',
+        sub: 'No SolidWorks or Fusion 360 needed. Drag sliders to enter exact dimensions and export slice-ready .STL files for Bambu Studio / OrcaSlicer in 1 second.',
+        tabs: ['Gridfinity Bin', 'AMS Desiccant Pod', 'Desk Cable Comb', 'Laptop/Tablet Stand', 'IKEA SKÅDIS Bin', 'Battery Tray'],
+        exportBtn: 'Export Custom-Size .STL (Pro)',
+        sampleBtn: 'Download Free 1×1 Sample .STL (Test Slicing)',
+        saveKey: 'Save Key',
+        p1: '7-Day Unlimited Export', p2: '30-Day Maker Pro', p3: '365-Day All-Access Pro',
+        buy1: 'WeChat Pay ¥9.9 (~$1.4) Unlock', buy2: 'WeChat Pay ¥29.9 (~$4.2)', buy3: 'WeChat Pay ¥69 (~$9.6)',
+      },
+      zh: {
+        h1: 'SnapSTL 参数化 3D 模型生成器 <span class="tag">100% 水密流形 · 免支撑直打</span>',
+        sub: '不会 SolidWorks/Fusion360？拖滑块输入真实尺寸，1 秒生成可直接拖进 Bambu Studio / OrcaSlicer 切片的 .STL！',
+        tabs: ['Gridfinity 收纳盒', 'AMS 干燥剂盒', '桌边理线梳', '笔记本/平板支架', '宜家洞洞板收纳盒', '电池/圆柱收纳座'],
+        exportBtn: '导出当前自定义尺寸 .STL (Pro)',
+        sampleBtn: '免费下载 1×1 样本 .STL 测试切片',
+        saveKey: '保存 Key',
+        p1: '7天无限导出卡', p2: '30天创客 Pro', p3: '365天全站 Pro',
+        buy1: '微信支付 ¥9.9 立即导出', buy2: '微信支付 ¥29.9', buy3: '微信支付 ¥69',
+      }
+    };
+    function applyLang() {
+      const t = I18N_STL[lang];
+      document.querySelector('h1').innerHTML = t.h1;
+      document.querySelector('header p').textContent = t.sub;
+      document.querySelectorAll('.tab').forEach((el, i) => { if (t.tabs[i]) el.textContent = t.tabs[i]; });
+      document.querySelector('.card .btn-primary').textContent = t.exportBtn;
+      document.querySelector('.card a.btn-outline').textContent = t.sampleBtn;
+      document.getElementById('saveKeyBtn').textContent = t.saveKey;
+      const plans = document.querySelectorAll('.plan');
+      if (plans.length >= 3) {
+        plans[0].querySelector('h3').textContent = t.p1; plans[0].querySelector('button').textContent = t.buy1;
+        plans[1].querySelector('h3').textContent = t.p2; plans[1].querySelector('button').textContent = t.buy2;
+        plans[2].querySelector('h3').textContent = t.p3; plans[2].querySelector('button').textContent = t.buy3;
+      }
+    }
+    function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); }
+
     renderControls();
+    applyLang();
     fetchPreview();
   </script>
 </body>
