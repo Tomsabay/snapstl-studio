@@ -184,6 +184,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_text(200, f.read(), "text/html; charset=utf-8")
             return
 
+        if path in ("/moonbit", "/moonbit/", "/moonbit/index.html"):
+            with open(os.path.join(STATIC_DIR, "moonbit", "index.html"), "r", encoding="utf-8") as f:
+                self._send_text(200, f.read(), "text/html; charset=utf-8")
+            return
+
+        if path == "/moonbit/web.js":
+            with open(os.path.join(STATIC_DIR, "moonbit", "web.js"), "r", encoding="utf-8") as f:
+                self._send_text(200, f.read(), "application/javascript; charset=utf-8")
+            return
+
         if path == "/api/health":
             self._send_json(200, {"ok": True, "models": list(stl_engine.GENERATORS.keys()), "pay_ready": bool(XUNHU_APP_ID)})
             return
