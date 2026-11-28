@@ -30,6 +30,7 @@ NOTIFIER_TOKEN = os.environ.get("NOTIFIER_TOKEN", "")
 STATIC_DIR = os.path.dirname(os.path.abspath(__file__))
 
 PLANS: Dict[str, Dict[str, Any]] = {
+    "stl_day": {"name": "SnapSTL 24小时自定义STL极速导出卡", "price_cents": 299, "days": 1},
     "stl_week": {"name": "SnapSTL 7天无限次自定义STL导出卡", "price_cents": 990, "days": 7},
     "stl_month": {"name": "SnapSTL 30天创客无限导出Pro", "price_cents": 2990, "days": 30},
     "stl_year": {"name": "SnapSTL 永久开源生成器+365天在线Pro", "price_cents": 6900, "days": 365},

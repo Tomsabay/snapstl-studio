@@ -77,23 +77,23 @@
     </div>
 
     <div class="plans" id="pricing">
+      <div class="plan" style="border-color:var(--accent);">
+        <h3>24h 极速导出体验卡</h3>
+        <div class="price">¥2.99</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">24小时内无限次导出全部 6 类水密自定义 .STL，微信扫码 3 秒自动开始下载。</p>
+        <button class="btn btn-primary" onclick="openPay('stl_day')">微信支付 ¥2.99 立即下载</button>
+      </div>
       <div class="plan">
         <h3>7天无限导出卡</h3>
         <div class="price">¥9.9</div>
-        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">7天内无限次自定义参数导出所有 4 类水密 .STL，微信扫码 3 秒激活。</p>
-        <button class="btn btn-primary" onclick="openPay('stl_week')">微信支付 ¥9.9 立即导出</button>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">7天内无限次自定义参数导出所有 6 类水密 .STL，适合整桌收纳集中打印。</p>
+        <button class="btn btn-outline" onclick="openPay('stl_week')">微信支付 ¥9.9</button>
       </div>
       <div class="plan">
         <h3>30天创客 Pro</h3>
         <div class="price">¥29.9</div>
-        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">30天无限次生成自定义 Gridfinity/AMS/理线/支架 STL，支持商用打印件。</p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">30天无限次生成自定义 Gridfinity/AMS/洞洞板/支架 STL，支持商用打印件。</p>
         <button class="btn btn-outline" onclick="openPay('stl_month')">微信支付 ¥29.9</button>
-      </div>
-      <div class="plan">
-        <h3>365天全站 Pro</h3>
-        <div class="price">¥69</div>
-        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">全年无限次导出，覆盖后续持续新增的拓竹/桌面参数化模型模板。</p>
-        <button class="btn btn-outline" onclick="openPay('stl_year')">微信支付 ¥69</button>
       </div>
     </div>
   </div>
@@ -273,13 +273,13 @@
 
     async function exportCustomSTL() {
       const key = localStorage.getItem('sstl_key') || '';
-      if (!key) { openPay('stl_week'); return; }
+      if (!key) { openPay('stl_day'); return; }
       const resp = await fetch('/stl/api/export', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({model_type: modelType, params: currentParams, license_key: key})
       });
-      if (resp.status === 402) { openPay('stl_week'); return; }
+      if (resp.status === 402) { openPay('stl_day'); return; }
       const blob = await resp.blob();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -325,18 +325,18 @@
         exportBtn: 'Export Custom-Size .STL (Pro)',
         sampleBtn: 'Download Free 1×1 Sample .STL (Test Slicing)',
         saveKey: 'Save Key',
-        p1: '7-Day Unlimited Export', p2: '30-Day Maker Pro', p3: '365-Day All-Access Pro',
-        buy1: 'WeChat Pay ¥9.9 (~$1.4) Unlock', buy2: 'WeChat Pay ¥29.9 (~$4.2)', buy3: 'WeChat Pay ¥69 (~$9.6)',
+        p1: '24h Instant Export Pass', p2: '7-Day Unlimited Export', p3: '30-Day Maker Pro',
+        buy1: 'WeChat Pay ¥2.99 (~$0.4) Unlock', buy2: 'WeChat Pay ¥9.9 (~$1.4)', buy3: 'WeChat Pay ¥29.9 (~$4.2)',
       },
       zh: {
         h1: 'SnapSTL 参数化 3D 模型生成器 <span class="tag">100% 水密流形 · 免支撑直打</span>',
         sub: '不会 SolidWorks/Fusion360？拖滑块输入真实尺寸，1 秒生成可直接拖进 Bambu Studio / OrcaSlicer 切片的 .STL！',
         tabs: ['Gridfinity 收纳盒', 'AMS 干燥剂盒', '桌边理线梳', '笔记本/平板支架', '宜家洞洞板收纳盒', '电池/圆柱收纳座'],
-        exportBtn: '导出当前自定义尺寸 .STL (Pro)',
+        exportBtn: '导出当前自定义尺寸 .STL (¥2.99 破冰解锁)',
         sampleBtn: '免费下载 1×1 样本 .STL 测试切片',
         saveKey: '保存 Key',
-        p1: '7天无限导出卡', p2: '30天创客 Pro', p3: '365天全站 Pro',
-        buy1: '微信支付 ¥9.9 立即导出', buy2: '微信支付 ¥29.9', buy3: '微信支付 ¥69',
+        p1: '24h 极速导出体验卡', p2: '7天无限导出卡', p3: '30天创客 Pro',
+        buy1: '微信支付 ¥2.99 立即下载', buy2: '微信支付 ¥9.9', buy3: '微信支付 ¥29.9',
       }
     };
     function applyLang() {
