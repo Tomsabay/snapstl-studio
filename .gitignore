@@ -1,0 +1,7 @@
+*.db
+*.env
+.env
+*.tar.gz
+__pycache__/
+*.pyc
+remote_stl_setup.sh

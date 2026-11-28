@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapSTL — 浏览器在线参数化 3D 打印 STL 生成器（拓竹 Bambu Lab 免学建模）</title>
+  <style>
+    :root { --bg:#0c111d; --panel:#151c2c; --border:#24304a; --text:#eef2f9; --muted:#93a4c2; --accent:#22c55e; --blue:#38bdf8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif; }
+    .wrap { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:20px; }
+    h1 { font-size:22px; font-weight:800; }
+    .tag { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,.16); color:var(--accent); border:1px solid rgba(34,197,94,.35); margin-left:8px; }
+    .grid { display:grid; grid-template-columns:360px 1fr; gap:18px; }
+    @media (max-width:860px){ .grid{ grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+    .tab { padding:9px 10px; border-radius:9px; border:1px solid var(--border); background:#0f1625; color:var(--muted); cursor:pointer; font-size:13px; font-weight:600; text-align:center; }
+    .tab.active { background:rgba(34,197,94,.15); color:var(--accent); border-color:var(--accent); }
+    .field { margin-bottom:12px; }
+    .field label { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:5px; }
+    .field input[type=range] { width:100%; accent-color:var(--accent); }
+    .btn { width:100%; padding:11px 14px; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; margin-top:8px; }
+    .btn-primary { background:var(--accent); color:#04160b; }
+    .btn-outline { background:transparent; color:var(--text); border:1px solid var(--border); }
+    canvas { width:100%; height:440px; background:radial-gradient(circle at 50% 40%, #19253d, #0a0f1a); border-radius:12px; cursor:grab; display:block; }
+    .meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin-top:12px; font-size:13px; color:var(--muted); }
+    .ok { color:var(--accent); font-weight:700; }
+    .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:24px; }
+    .plan { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .plan .price { font-size:26px; font-weight:800; color:var(--accent); margin:8px 0; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; z-index:99; padding:16px; }
+    .modal { background:var(--panel); border:1px solid var(--border); border-radius:16px; max-width:390px; width:100%; padding:22px; text-align:center; }
+    .modal img { width:220px; height:220px; background:#fff; padding:10px; border-radius:12px; margin:14px auto; display:block; }
+    input[type=text] { background:#0c111d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SnapSTL 参数化 3D 模型生成器 <span class="tag">100% 水密流形 · 免支撑直打</span></h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px;">不会 SolidWorks/Fusion360？拖滑块输入真实尺寸，1 秒生成可直接拖进 Bambu Studio / OrcaSlicer 切片的 .STL！</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input id="keyInput" type="text" placeholder="Pro Key (SSTL-...)" style="width:175px;" />
+        <button class="btn btn-outline" style="width:auto;margin:0;padding:8px 12px;" onclick="saveKey()">保存 Key</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" onclick="selectModel('gridfinity', this)">Gridfinity 收纳盒</div>
+          <div class="tab" onclick="selectModel('desiccant', this)">AMS 干燥剂盒</div>
+          <div class="tab" onclick="selectModel('cable_comb', this)">桌边理线梳</div>
+          <div class="tab" onclick="selectModel('vertical_stand', this)">笔记本/平板支架</div>
+        </div>
+        <div id="paramControls"></div>
+        <button class="btn btn-primary" onclick="exportCustomSTL()">导出当前自定义尺寸 .STL (Pro)</button>
+        <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;" href="/stl/api/sample.stl">免费下载 1×1 样本 .STL 测试切片</a>
+      </div>
+
+      <div class="card">
+        <canvas id="view3d" width="760" height="440"></canvas>
+        <div class="meta">
+          <div>尺寸：<strong id="metaDims" style="color:var(--text);">--</strong></div>
+          <div>三角面片：<strong id="metaTris" style="color:var(--text);">--</strong></div>
+          <div>拓扑检验：<span id="metaValid" class="ok">--</span></div>
+          <div style="font-size:12px;">按住鼠标拖动可 360° 旋转预览</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="plans" id="pricing">
+      <div class="plan">
+        <h3>7天无限导出卡</h3>
+        <div class="price">¥9.9</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">7天内无限次自定义参数导出所有 4 类水密 .STL，微信扫码 3 秒激活。</p>
+        <button class="btn btn-primary" onclick="openPay('stl_week')">微信支付 ¥9.9 立即导出</button>
+      </div>
+      <div class="plan">
+        <h3>30天创客 Pro</h3>
+        <div class="price">¥29.9</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">30天无限次生成自定义 Gridfinity/AMS/理线/支架 STL，支持商用打印件。</p>
+        <button class="btn btn-outline" onclick="openPay('stl_month')">微信支付 ¥29.9</button>
+      </div>
+      <div class="plan">
+        <h3>365天全站 Pro</h3>
+        <div class="price">¥69</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">全年无限次导出，覆盖后续持续新增的拓竹/桌面参数化模型模板。</p>
+        <button class="btn btn-outline" onclick="openPay('stl_year')">微信支付 ¥69</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="payModal">
+    <div class="modal">
+      <h3 id="modalTitle">微信扫码支付</h3>
+      <p id="modalSub" style="color:var(--muted);font-size:13px;margin-top:4px;"></p>
+      <div id="modalQr"></div>
+      <div id="modalStatus" style="font-size:13px;color:var(--blue);margin:8px 0;">等待扫码...</div>
+      <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    const SCHEMAS = {
+      gridfinity: [
+        {k:'gx', label:'X 方向格数 (42mm/格)', min:1, max:4, step:1, val:2},
+        {k:'gy', label:'Y 方向格数 (42mm/格)', min:1, max:4, step:1, val:1},
+        {k:'height', label:'总高度 (mm)', min:18, max:90, step:1, val:35},
+        {k:'div_x', label:'内部 X 分格数', min:1, max:5, step:1, val:2},
+        {k:'div_y', label:'内部 Y 分格数', min:1, max:3, step:1, val:1},
+        {k:'magnets', label:'底部 6×2mm 磁铁槽 (1开/0关)', min:0, max:1, step:1, val:1},
+      ],
+      desiccant: [
+        {k:'length', label:'长度 (mm)', min:45, max:150, step:1, val:82},
+        {k:'width', label:'宽度 (mm)', min:28, max:90, step:1, val:44},
+        {k:'height', label:'高度 (mm)', min:28, max:95, step:1, val:50},
+        {k:'slot_w', label:'透气槽宽 (防漏推荐1.8mm)', min:1.4, max:2.6, step:0.2, val:1.8},
+      ],
+      cable_comb: [
+        {k:'desk_thickness', label:'桌板实测厚度 (mm)', min:12, max:55, step:0.5, val:25},
+        {k:'slots', label:'卡线槽数量', min:2, max:9, step:1, val:5},
+        {k:'cable_dia', label:'线材直径 (mm)', min:3.5, max:10, step:0.5, val:5.5},
+      ],
+      vertical_stand: [
+        {k:'device_thickness', label:'设备带壳厚度 (mm)', min:8, max:36, step:0.5, val:16.5},
+        {k:'stand_length', label:'支架长度 (mm)', min:70, max:200, step:5, val:120},
+        {k:'base_width', label:'底座宽度 (mm)', min:55, max:120, step:2, val:78},
+        {k:'wall_height', label:'立板高度 (mm)', min:32, max:85, step:2, val:52},
+      ]
+    };
+    let modelType = 'gridfinity';
+    let currentParams = {};
+    let meshVerts = [];
+    let bbox = [80, 40, 35];
+    let rotX = 0.62, rotZ = 0.72, dragging = false, lx = 0, ly = 0;
+    let pollTimer = null;
+
+    document.getElementById('keyInput').value = localStorage.getItem('sstl_key') || '';
+    function saveKey() {
+      localStorage.setItem('sstl_key', document.getElementById('keyInput').value.trim());
+      alert('已保存 Pro Key');
+    }
+
+    function selectModel(t, el) {
+      modelType = t;
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderControls();
+      fetchPreview();
+    }
+
+    function renderControls() {
+      const box = document.getElementById('paramControls');
+      currentParams = {};
+      box.innerHTML = SCHEMAS[modelType].map(f => {
+        currentParams[f.k] = f.val;
+        return `<div class="field">
+          <label><span>${f.label}</span><strong id="v_${f.k}">${f.val}</strong></label>
+          <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.val}"
+            oninput="updateParam('${f.k}', this.value)" />
+        </div>`;
+      }).join('');
+    }
+
+    let debounce = null;
+    function updateParam(k, v) {
+      currentParams[k] = Number(v);
+      document.getElementById('v_' + k).textContent = v;
+      clearTimeout(debounce);
+      debounce = setTimeout(fetchPreview, 120);
+    }
+
+    async function fetchPreview() {
+      const resp = await fetch('/stl/api/preview', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model_type: modelType, params: currentParams})
+      });
+      const d = await resp.json();
+      if (!d.ok) return;
+      meshVerts = d.preview.verts || [];
+      bbox = d.preview.bbox || [80, 40, 35];
+      document.getElementById('metaDims').textContent = d.meta.dims;
+      document.getElementById('metaTris').textContent = d.preview.triangles;
+      document.getElementById('metaValid').textContent = d.watertight ? '✓ 100% 水密流形 (零破面)' : '警告';
+      draw3D();
+    }
+
+    function draw3D() {
+      const c = document.getElementById('view3d');
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      if (!meshVerts.length) return;
+      const maxDim = Math.max(bbox[0], bbox[1], bbox[2], 1);
+      const scale = Math.min(W, H) * 0.62 / maxDim;
+      const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+
+      function proj(x, y, z) {
+        const x1 = x * cz - y * sz;
+        const y1 = x * sz + y * cz;
+        const y2 = y1 * cx - z * sx;
+        const z2 = y1 * sx + z * cx;
+        return [W / 2 + x1 * scale, H / 2 - y2 * scale, z2];
+      }
+
+      const faces = [];
+      for (let i = 0; i < meshVerts.length; i += 9) {
+        const p0 = proj(meshVerts[i], meshVerts[i+1], meshVerts[i+2]);
+        const p1 = proj(meshVerts[i+3], meshVerts[i+4], meshVerts[i+5]);
+        const p2 = proj(meshVerts[i+6], meshVerts[i+7], meshVerts[i+8]);
+        // Backface cull in screen space
+        const cross = (p1[0]-p0[0])*(p2[1]-p0[1]) - (p1[1]-p0[1])*(p2[0]-p0[0]);
+        if (cross >= 0) continue;
+        // Flat lighting
+        const ux = meshVerts[i+3]-meshVerts[i], uy = meshVerts[i+4]-meshVerts[i+1], uz = meshVerts[i+5]-meshVerts[i+2];
+        const vx = meshVerts[i+6]-meshVerts[i], vy = meshVerts[i+7]-meshVerts[i+1], vz = meshVerts[i+8]-meshVerts[i+2];
+        let nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx;
+        const m = Math.hypot(nx, ny, nz) || 1;
+        const lum = Math.max(0.25, Math.min(1.0, (nx/m)*0.35 + (ny/m)*0.45 + (nz/m)*0.82 * 0.6 + 0.52));
+        faces.push({p0, p1, p2, z: (p0[2]+p1[2]+p2[2])/3, lum});
+      }
+      faces.sort((a, b) => a.z - b.z);
+      for (const f of faces) {
+        ctx.beginPath();
+        ctx.moveTo(f.p0[0], f.p0[1]);
+        ctx.lineTo(f.p1[0], f.p1[1]);
+        ctx.lineTo(f.p2[0], f.p2[1]);
+        ctx.closePath();
+        const g = Math.round(170 * f.lum + 35);
+        const r = Math.round(35 * f.lum + 12);
+        const b = Math.round(115 * f.lum + 25);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+
+    const canvas = document.getElementById('view3d');
+    canvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      rotZ += (e.clientX - lx) * 0.01;
+      rotX = Math.max(0.1, Math.min(1.5, rotX + (e.clientY - ly) * 0.01));
+      lx = e.clientX; ly = e.clientY;
+      draw3D();
+    });
+
+    async function exportCustomSTL() {
+      const key = localStorage.getItem('sstl_key') || '';
+      if (!key) { openPay('stl_week'); return; }
+      const resp = await fetch('/stl/api/export', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model_type: modelType, params: currentParams, license_key: key})
+      });
+      if (resp.status === 402) { openPay('stl_week'); return; }
+      const blob = await resp.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `snapstl_${modelType}.stl`;
+      a.click();
+    }
+
+    async function openPay(plan) {
+      document.getElementById('payModal').style.display = 'flex';
+      document.getElementById('modalTitle').textContent = '生成微信支付码...';
+      document.getElementById('modalQr').innerHTML = '';
+      if (pollTimer) clearInterval(pollTimer);
+      const resp = await fetch('/stl/api/order', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({plan})
+      });
+      const d = await resp.json();
+      if (!resp.ok) { document.getElementById('modalStatus').textContent = d.error || '失败'; return; }
+      document.getElementById('modalTitle').textContent = d.title;
+      document.getElementById('modalSub').textContent = `实付 ¥${d.amount} · 单号 ${d.trade_no}`;
+      document.getElementById('modalQr').innerHTML = d.qr_code ? `<img src="${d.qr_code}" />` : `<a href="${d.pay_url}" target="_blank">前往支付</a>`;
+      document.getElementById('modalStatus').textContent = '微信扫码支付，完成后自动保存 Key 并开始下载';
+      pollTimer = setInterval(async () => {
+        const st = await (await fetch('/stl/api/order/' + encodeURIComponent(d.trade_no))).json();
+        if (st.status === 'paid') {
+          clearInterval(pollTimer);
+          localStorage.setItem('sstl_key', st.license_key);
+          document.getElementById('keyInput').value = st.license_key;
+          document.getElementById('modalStatus').textContent = '支付成功！Key: ' + st.license_key;
+          exportCustomSTL();
+        }
+      }, 2500);
+    }
+
+    function closeModal() { document.getElementById('payModal').style.display = 'none'; if (pollTimer) clearInterval(pollTimer); }
+
+    renderControls();
+    fetchPreview();
+  </script>
+</body>
+</html>
