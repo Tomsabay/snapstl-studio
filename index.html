@@ -59,6 +59,8 @@
           <div class="tab" onclick="selectModel('vertical_stand', this)">笔记本/平板支架</div>
           <div class="tab" onclick="selectModel('skadis_bin', this)">宜家洞洞板收纳盒</div>
           <div class="tab" onclick="selectModel('battery_tray', this)">电池/圆柱收纳座</div>
+          <div class="tab" onclick="selectModel('mac_mini_m4', this)">🔥 Mac mini M4 支架</div>
+          <div class="tab" onclick="selectModel('ssd_dock', this)">⚡ 雷电硬盘桌夹</div>
         </div>
         <div id="paramControls"></div>
         <button class="btn btn-primary" onclick="exportCustomSTL()">导出当前自定义尺寸 .STL (Pro)</button>
@@ -146,6 +148,20 @@
         {k:'cols', label:'列数', min:2, max:8, step:1, val:4},
         {k:'rows', label:'行数', min:1, max:5, step:1, val:2},
         {k:'depth', label:'底座高度 (mm)', min:16, max:48, step:2, val:28},
+      ],
+      mac_mini_m4: [
+        {k:'body_width', label:'机身宽+间隙 (Mac mini M4实测127mm→推荐128)', min:127.0, max:135.0, step:0.5, val:128.0},
+        {k:'body_height', label:'机身厚+间隙 (实测50mm→推荐51)', min:50.0, max:56.0, step:0.5, val:51.0},
+        {k:'depth', label:'支架纵深 (mm)', min:85, max:130, step:5, val:112},
+        {k:'ssd_pocket', label:'侧挂雷电NVMe硬盘仓 (1开/0关)', min:0, max:1, step:1, val:1},
+        {k:'ssd_width', label:'硬盘盒宽度 (mm)', min:38, max:78, step:1, val:54},
+        {k:'ssd_thickness', label:'硬盘盒厚度 (mm)', min:11, max:30, step:0.5, val:18.5},
+      ],
+      ssd_dock: [
+        {k:'ssd_width', label:'雷电/NVMe硬盘盒宽度 (mm)', min:36, max:86, step:1, val:54},
+        {k:'ssd_thickness', label:'硬盘盒厚度 (mm)', min:11, max:34, step:0.5, val:18.5},
+        {k:'desk_thickness', label:'桌板厚度 (mm)', min:12, max:55, step:0.5, val:25},
+        {k:'dock_length', label:'支架长度 (mm)', min:60, max:135, step:5, val:86},
       ]
     };
     let modelType = 'gridfinity';
@@ -321,7 +337,7 @@
       en: {
         h1: 'SnapSTL Parametric 3D STL Generator <span class="tag">100% Watertight 2-Manifold · No Supports</span>',
         sub: 'No SolidWorks or Fusion 360 needed. Drag sliders to enter exact dimensions and export slice-ready .STL files for Bambu Studio / OrcaSlicer in 1 second.',
-        tabs: ['Gridfinity Bin', 'AMS Desiccant Pod', 'Desk Cable Comb', 'Laptop/Tablet Stand', 'IKEA SKÅDIS Bin', 'Battery Tray'],
+        tabs: ['Gridfinity Bin', 'AMS Desiccant Pod', 'Desk Cable Comb', 'Laptop/Tablet Stand', 'IKEA SKÅDIS Bin', 'Battery Tray', '🔥 Mac mini M4 Mount', '⚡ Thunderbolt SSD Dock'],
         exportBtn: 'Export Custom-Size .STL (Pro)',
         sampleBtn: 'Download Free 1×1 Sample .STL (Test Slicing)',
         saveKey: 'Save Key',
@@ -331,7 +347,7 @@
       zh: {
         h1: 'SnapSTL 参数化 3D 模型生成器 <span class="tag">100% 水密流形 · 免支撑直打</span>',
         sub: '不会 SolidWorks/Fusion360？拖滑块输入真实尺寸，1 秒生成可直接拖进 Bambu Studio / OrcaSlicer 切片的 .STL！',
-        tabs: ['Gridfinity 收纳盒', 'AMS 干燥剂盒', '桌边理线梳', '笔记本/平板支架', '宜家洞洞板收纳盒', '电池/圆柱收纳座'],
+        tabs: ['Gridfinity 收纳盒', 'AMS 干燥剂盒', '桌边理线梳', '笔记本/平板支架', '宜家洞洞板收纳盒', '电池/圆柱收纳座', '🔥 Mac mini M4 支架', '⚡ 雷电硬盘桌夹'],
         exportBtn: '导出当前自定义尺寸 .STL (¥2.99 破冰解锁)',
         sampleBtn: '免费下载 1×1 样本 .STL 测试切片',
         saveKey: '保存 Key',

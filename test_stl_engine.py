@@ -11,6 +11,9 @@ class TestSnapSTLEngine(unittest.TestCase):
             ("vertical_stand", {"device_thickness": 16.5, "stand_length": 120, "base_width": 78, "wall_height": 52}),
             ("skadis_bin", {"length": 90, "width": 55, "height": 60, "wall": 2.4}),
             ("battery_tray", {"cell_dia": 15.0, "cols": 4, "rows": 2, "depth": 28}),
+            ("mac_mini_m4", {"body_width": 128.0, "body_height": 51.0, "depth": 112.0, "wall": 4.0, "ssd_pocket": 1, "ssd_width": 54.0, "ssd_thickness": 18.5}),
+            ("mac_mini_m4", {"body_width": 128.0, "body_height": 51.0, "depth": 112.0, "wall": 4.0, "ssd_pocket": 0}),
+            ("ssd_dock", {"ssd_width": 54.0, "ssd_thickness": 18.5, "desk_thickness": 25.0, "dock_length": 86.0}),
         ]
         for model_type, params in cases:
             with self.subTest(model_type=model_type):

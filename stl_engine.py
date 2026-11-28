@@ -366,6 +366,99 @@ def generate_battery_tray(params: Dict[str, float]) -> Tuple[List[Tri], Dict[str
     return tris, {"name": f"battery_tray_{cols}x{rows}_{cell_d:.1f}mm.stl", "dims": f"{L:.1f}×{W:.1f}×{depth:.1f}mm"}
 
 
+def generate_mac_mini_m4_mount(params: Dict[str, float]) -> Tuple[List[Tri], Dict[str, object]]:
+    """7. Mac mini M4 Under-Desk / Vertical Mount with Power-Button Cutout, Airflow Vent & Optional Thunderbolt SSD Dock."""
+    body_w = clamp(params.get("body_width", 128.0), 126.5, 136.0)
+    body_h = clamp(params.get("body_height", 51.0), 49.5, 58.0)
+    depth = clamp(params.get("depth", 112.0), 80.0, 132.0)
+    wall = clamp(params.get("wall", 4.0), 3.0, 6.0)
+    ssd_pocket = int(params.get("ssd_pocket", 1))
+    ssd_w = clamp(params.get("ssd_width", 54.0), 35.0, 80.0)
+    ssd_t = clamp(params.get("ssd_thickness", 18.5), 10.0, 32.0)
+
+    outer_w = body_w + 2.0 * wall
+    outer_h = body_h + 2.0 * wall
+    flange = 18.0
+
+    b = OrthoSolidBuilder()
+    # Main U-cradle housing around Mac mini M4 (open front +Y for ports & rear-facing slide-in)
+    b.add_box(0.0, 0.0, 0.0, outer_w, depth, outer_h)
+    # Hollow interior for Mac mini M4 body
+    b.sub_box(wall, wall, wall, wall + body_w, depth + 1.0, wall + body_h)
+    # Open rear port access window on back wall (y=0..wall), keeping corner structural ribs
+    b.sub_box(wall + 10.0, -1.0, wall + 8.0, outer_w - wall - 10.0, wall + 1.0, outer_h - wall - 8.0)
+    # Bottom 360-degree circular-vent approximation airflow cutout
+    vent_m = 22.0
+    if body_w > 2 * vent_m + 10 and depth > 2 * vent_m + 10:
+        b.sub_box(wall + vent_m, wall + vent_m, -1.0, outer_w - wall - vent_m, depth - 14.0, wall + 1.0)
+    # Infamous Mac mini M4 rear-left bottom power-button finger notch
+    b.sub_box(wall + 4.0, wall + 4.0, -1.0, wall + 34.0, wall + 34.0, wall + 1.0)
+    # Top open strip so Wi-Fi/Bluetooth antenna signal is unobstructed (keeps two strong cross-straps)
+    b.sub_box(wall + 14.0, wall + 22.0, outer_h - wall - 1.0, outer_w - wall - 14.0, depth - 22.0, outer_h + 1.0)
+    # Side cooling slots
+    for sy in (22.0, 52.0, 82.0):
+        if sy + 14.0 < depth - 8.0:
+            b.sub_box(-1.0, sy, wall + 10.0, wall + 1.0, sy + 14.0, outer_h - wall - 10.0)
+            b.sub_box(outer_w - wall - 1.0, sy, wall + 10.0, outer_w + 1.0, sy + 14.0, outer_h - wall - 10.0)
+
+    # Under-desk mounting screw flanges at top-left & top-right
+    b.add_box(-flange, 0.0, outer_h - wall, 0.0, depth, outer_h)
+    b.add_box(outer_w, 0.0, outer_h - wall, outer_w + flange, depth, outer_h)
+    for sy in (18.0, depth - 22.0):
+        b.sub_box(-flange + 6.5, sy, outer_h - wall - 1.0, -flange + 11.5, sy + 5.0, outer_h + 1.0)
+        b.sub_box(outer_w + 6.5, sy, outer_h - wall - 1.0, outer_w + 11.5, sy + 5.0, outer_h + 1.0)
+
+    # Optional integrated Thunderbolt NVMe SSD side pocket along right rail
+    if ssd_pocket:
+        px0 = outer_w
+        px1 = outer_w + ssd_t + wall
+        pz0 = 0.0
+        pz1 = min(outer_h, ssd_w + 2.0 * wall)
+        pdepth = min(depth, 96.0)
+        b.add_box(px0, 0.0, pz0, px1, pdepth, pz1)
+        b.sub_box(px0, -1.0, wall, px0 + ssd_t, pdepth + 1.0, pz1 - wall)
+        # SSD side heatsink cooling windows
+        for sy in (16.0, 44.0, 70.0):
+            if sy + 16.0 < pdepth - 6.0:
+                b.sub_box(px0 + ssd_t - 1.0, sy, wall + 6.0, px1 + 1.0, sy + 16.0, pz1 - wall - 6.0)
+
+    tris = b.to_triangles()
+    tot_w = outer_w + (max(flange, ssd_t + wall) if ssd_pocket else flange) + flange
+    return tris, {"name": f"mac_mini_m4_mount_{'ssd_' if ssd_pocket else ''}{int(body_w)}mm.stl", "dims": f"{tot_w:.1f}×{depth:.1f}×{outer_h:.1f}mm"}
+
+
+def generate_thunderbolt_ssd_dock(params: Dict[str, float]) -> Tuple[List[Tri], Dict[str, object]]:
+    """8. Thunderbolt / USB4 NVMe SSD Enclosure Desk-Edge Clamp & Heatsink Ventilation Cradle."""
+    ssd_w = clamp(params.get("ssd_width", 54.0), 34.0, 90.0)
+    ssd_t = clamp(params.get("ssd_thickness", 18.5), 10.0, 36.0)
+    desk_t = clamp(params.get("desk_thickness", 25.0), 12.0, 55.0)
+    dock_l = clamp(params.get("dock_length", 86.0), 55.0, 140.0)
+    wall = 4.0
+
+    clamp_d = 30.0
+    clamp_h = desk_t + 2.0 * wall
+    cradle_w = ssd_t + 2.0 * wall
+    cradle_h = ssd_w + wall
+
+    b = OrthoSolidBuilder()
+    # Desk-edge C-clamp gripping +Y side
+    b.add_box(0.0, 0.0, 0.0, dock_l, clamp_d, clamp_h)
+    b.sub_box(-1.0, wall + 2.0, wall, dock_l + 1.0, clamp_d + 1.0, wall + desk_t)
+
+    # Side-hung ventilated NVMe SSD cradle mounted on front (-Y) of desk clamp
+    b.add_box(0.0, -cradle_w, 0.0, dock_l, 0.0, cradle_h)
+    # Hollow SSD slot open at top (+Z) and both ends (+/-X) for USB4/Thunderbolt cable pass-through
+    b.sub_box(-1.0, -cradle_w + wall, wall, dock_l + 1.0, -wall, cradle_h + 1.0)
+    # Heatsink ventilation windows on front wall (-Y)
+    x = 12.0
+    while x + 12.0 <= dock_l - 12.0:
+        b.sub_box(x, -cradle_w - 1.0, wall + 7.0, x + 12.0, -cradle_w + wall + 1.0, cradle_h - 6.0)
+        x += 20.0
+
+    tris = b.to_triangles()
+    return tris, {"name": f"thunderbolt_ssd_dock_{int(ssd_w)}x{int(ssd_t)}_desk{int(desk_t)}mm.stl", "dims": f"{dock_l:.1f}×{clamp_d+cradle_w:.1f}×{max(clamp_h, cradle_h):.1f}mm"}
+
+
 def estimate_volume_cm3(tris: Sequence[Tri]) -> float:
     """Signed tetrahedron volume formula for closed watertight meshes (mm^3 -> cm^3)."""
     vol6 = 0.0
@@ -385,6 +478,8 @@ GENERATORS = {
     "vertical_stand": generate_device_vertical_stand,
     "skadis_bin": generate_skadis_bin,
     "battery_tray": generate_battery_tray,
+    "mac_mini_m4": generate_mac_mini_m4_mount,
+    "ssd_dock": generate_thunderbolt_ssd_dock,
 }
 
 
