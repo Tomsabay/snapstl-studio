@@ -166,6 +166,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_HEAD(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -231,8 +236,11 @@ class Handler(BaseHTTPRequestHandler):
                 params = body.get("params") or {}
                 tris, meta = stl_engine.build_model(mtype, params)
                 ok, stats = stl_engine.check_watertight_manifold(tris)
+                vol_cm3 = stl_engine.estimate_volume_cm3(tris)
+                # PLA ~1.24 g/cm^3 at ~45% effective solid/infill ratio -> realistic print weight estimate
+                est_grams = round(vol_cm3 * 0.62, 1)
                 prev = stl_engine.triangles_to_preview_json(tris)
-                self._send_json(200, {"ok": True, "watertight": ok, "stats": stats, "meta": meta, "preview": prev})
+                self._send_json(200, {"ok": True, "watertight": ok, "stats": stats, "meta": {**meta, "vol_cm3": vol_cm3, "est_grams": est_grams}, "preview": prev})
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
             return

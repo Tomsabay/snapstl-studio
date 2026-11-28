@@ -313,11 +313,78 @@ def generate_device_vertical_stand(params: Dict[str, float]) -> Tuple[List[Tri],
     return tris, {"name": f"vertical_stand_{slot_w:.1f}mm.stl", "dims": f"{stand_l:.1f}×{base_w:.1f}×{floor_h + wall_h:.1f}mm"}
 
 
+def generate_skadis_bin(params: Dict[str, float]) -> Tuple[List[Tri], Dict[str, object]]:
+    """5. IKEA SKADIS Pegboard Parametric Storage Bin (exact 40mm hook pitch, 5mm pegboard clearance)."""
+    L = clamp(params.get("length", 90.0), 50.0, 200.0)
+    W = clamp(params.get("width", 55.0), 30.0, 110.0)
+    H = clamp(params.get("height", 60.0), 30.0, 120.0)
+    wall = clamp(params.get("wall", 2.4), 1.8, 4.0)
+
+    b = OrthoSolidBuilder()
+    # Main bin body (y from 0 to W, rear wall at y=0)
+    b.add_box(0.0, 0.0, 0.0, L, W, H)
+    b.sub_box(wall, wall, wall, L - wall, W - wall, H + 1.0)
+
+    # Rear IKEA SKADIS L-hooks on 40mm horizontal spacing (standard SKADIS slot: 5mm wide x 15mm tall, board 5mm thick)
+    num_hooks = max(2, int((L - 12.0) // 40.0) + 1)
+    span = (num_hooks - 1) * 40.0
+    start_x = (L - span) / 2.0
+    hook_z = H - 18.0
+    for i in range(num_hooks):
+        hx = start_x + i * 40.0
+        # Horizontal standoff arm going -Y through the 5.2mm pegboard
+        b.add_box(hx - 2.3, -6.2, hook_z, hx + 2.3, 0.0, hook_z + 10.0)
+        # Downward locking lip behind the pegboard
+        b.add_box(hx - 2.3, -9.8, hook_z - 8.0, hx + 2.3, -6.2, hook_z + 10.0)
+
+    tris = b.to_triangles()
+    return tris, {"name": f"skadis_bin_{int(L)}x{int(W)}x{int(H)}mm.stl", "dims": f"{L:.1f}×{W+9.8:.1f}×{H:.1f}mm"}
+
+
+def generate_battery_tray(params: Dict[str, float]) -> Tuple[List[Tri], Dict[str, object]]:
+    """6. Custom Battery / Cylindrical Cell Organizer Tray (AA 15mm / AAA 11.2mm / 18650 19mm / 21700 22mm)."""
+    cell_d = clamp(params.get("cell_dia", 15.0), 10.5, 26.0)
+    cols = int(clamp(params.get("cols", 4), 2, 10))
+    rows = int(clamp(params.get("rows", 2), 1, 6))
+    depth = clamp(params.get("depth", 28.0), 15.0, 55.0)
+    gap = 2.4
+    margin = 3.2
+    pitch = cell_d + gap
+    L = cols * pitch - gap + 2 * margin
+    W = rows * pitch - gap + 2 * margin
+    floor_t = 3.0
+
+    b = OrthoSolidBuilder()
+    b.add_box(0.0, 0.0, 0.0, L, W, depth)
+    for ix in range(cols):
+        x0 = margin + ix * pitch
+        for iy in range(rows):
+            y0 = margin + iy * pitch
+            b.sub_box(x0, y0, floor_t, x0 + cell_d, y0 + cell_d, depth + 1.0)
+
+    tris = b.to_triangles()
+    return tris, {"name": f"battery_tray_{cols}x{rows}_{cell_d:.1f}mm.stl", "dims": f"{L:.1f}×{W:.1f}×{depth:.1f}mm"}
+
+
+def estimate_volume_cm3(tris: Sequence[Tri]) -> float:
+    """Signed tetrahedron volume formula for closed watertight meshes (mm^3 -> cm^3)."""
+    vol6 = 0.0
+    for (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) in tris:
+        vol6 += (
+            x0 * (y1 * z2 - z1 * y2)
+            - y0 * (x1 * z2 - z1 * x2)
+            + z0 * (x1 * y2 - y1 * x2)
+        )
+    return round(abs(vol6) / 6000.0, 2)
+
+
 GENERATORS = {
     "gridfinity": generate_gridfinity_bin,
     "desiccant": generate_desiccant_box,
     "cable_comb": generate_desk_cable_comb,
     "vertical_stand": generate_device_vertical_stand,
+    "skadis_bin": generate_skadis_bin,
+    "battery_tray": generate_battery_tray,
 }
 
 

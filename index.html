@@ -56,6 +56,8 @@
           <div class="tab" onclick="selectModel('desiccant', this)">AMS 干燥剂盒</div>
           <div class="tab" onclick="selectModel('cable_comb', this)">桌边理线梳</div>
           <div class="tab" onclick="selectModel('vertical_stand', this)">笔记本/平板支架</div>
+          <div class="tab" onclick="selectModel('skadis_bin', this)">宜家洞洞板收纳盒</div>
+          <div class="tab" onclick="selectModel('battery_tray', this)">电池/圆柱收纳座</div>
         </div>
         <div id="paramControls"></div>
         <button class="btn btn-primary" onclick="exportCustomSTL()">导出当前自定义尺寸 .STL (Pro)</button>
@@ -66,9 +68,9 @@
         <canvas id="view3d" width="760" height="440"></canvas>
         <div class="meta">
           <div>尺寸：<strong id="metaDims" style="color:var(--text);">--</strong></div>
+          <div>预估耗材：<strong id="metaGrams" style="color:var(--blue);">--</strong></div>
           <div>三角面片：<strong id="metaTris" style="color:var(--text);">--</strong></div>
           <div>拓扑检验：<span id="metaValid" class="ok">--</span></div>
-          <div style="font-size:12px;">按住鼠标拖动可 360° 旋转预览</div>
         </div>
       </div>
     </div>
@@ -131,6 +133,18 @@
         {k:'stand_length', label:'支架长度 (mm)', min:70, max:200, step:5, val:120},
         {k:'base_width', label:'底座宽度 (mm)', min:55, max:120, step:2, val:78},
         {k:'wall_height', label:'立板高度 (mm)', min:32, max:85, step:2, val:52},
+      ],
+      skadis_bin: [
+        {k:'length', label:'盒子长度 (40mm挂钩模数)', min:55, max:180, step:5, val:90},
+        {k:'width', label:'盒子纵深 (mm)', min:32, max:100, step:2, val:55},
+        {k:'height', label:'盒子高度 (mm)', min:35, max:110, step:2, val:60},
+        {k:'wall', label:'壁厚 (mm)', min:1.8, max:3.6, step:0.2, val:2.4},
+      ],
+      battery_tray: [
+        {k:'cell_dia', label:'孔位内径 (5号15 / 7号11.2 / 18650:19)', min:11.0, max:24.0, step:0.2, val:15.0},
+        {k:'cols', label:'列数', min:2, max:8, step:1, val:4},
+        {k:'rows', label:'行数', min:1, max:5, step:1, val:2},
+        {k:'depth', label:'底座高度 (mm)', min:16, max:48, step:2, val:28},
       ]
     };
     let modelType = 'gridfinity';
@@ -186,6 +200,7 @@
       meshVerts = d.preview.verts || [];
       bbox = d.preview.bbox || [80, 40, 35];
       document.getElementById('metaDims').textContent = d.meta.dims;
+      document.getElementById('metaGrams').textContent = d.meta.est_grams ? `~${d.meta.est_grams}g PLA (约 ¥${(d.meta.est_grams * 0.06).toFixed(1)})` : '--';
       document.getElementById('metaTris').textContent = d.preview.triangles;
       document.getElementById('metaValid').textContent = d.watertight ? '✓ 100% 水密流形 (零破面)' : '警告';
       draw3D();
